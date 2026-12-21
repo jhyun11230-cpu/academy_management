@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { MENUS } from "@/lib/menus";
-import { useResetToSample } from "@/lib/store";
+import { useResetToSample, useStoreStatus } from "@/lib/store";
 
 function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -13,10 +13,23 @@ function isActive(pathname: string, href: string) {
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const resetToSample = useResetToSample();
+  const status = useStoreStatus();
+  const isDb = status.mode === "supabase";
 
   function handleReset() {
-    if (confirm("모든 데이터를 처음 샘플 상태로 되돌릴까요?\n지금까지 입력한 내용은 사라집니다.")) resetToSample();
+    const msg = isDb
+      ? "DB의 모든 데이터를 지우고 샘플 데이터로 바꿀까요?\n이 프로그램을 쓰는 모든 컴퓨터·휴대폰에서 지금까지 입력한 내용이 사라집니다."
+      : "모든 데이터를 처음 샘플 상태로 되돌릴까요?\n지금까지 입력한 내용은 사라집니다.";
+    if (confirm(msg)) resetToSample();
   }
+
+  const statusText = status.loading
+    ? "DB에서 불러오는 중…"
+    : status.saving
+      ? "저장 중…"
+      : isDb
+        ? "DB(Supabase)에 저장됩니다."
+        : "개발 단계: 데이터는 이 브라우저에만 저장됩니다.";
 
   return (
     <div className="flex min-h-screen">
@@ -41,7 +54,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="border-t border-slate-100 p-4 text-xs text-slate-400">
-          <p>개발 단계: 데이터는 이 브라우저에만 저장됩니다.</p>
+          <p className="flex items-center gap-1.5">
+            <span className={`inline-block h-2 w-2 rounded-full ${isDb ? "bg-emerald-500" : "bg-amber-400"}`} />
+            {statusText}
+          </p>
           <button type="button" onClick={handleReset} className="mt-2 underline hover:text-slate-600">
             샘플 데이터로 초기화
           </button>
@@ -66,6 +82,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
         </header>
+        {status.error && (
+          <div role="alert" className="flex items-start gap-3 border-b border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 md:px-8">
+            <span className="flex-1">⚠️ {status.error}</span>
+            <button type="button" onClick={status.dismissError} className="shrink-0 underline">
+              닫기
+            </button>
+          </div>
+        )}
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-8 md:py-8">{children}</main>
       </div>
     </div>

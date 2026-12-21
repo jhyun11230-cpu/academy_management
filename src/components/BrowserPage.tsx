@@ -3,7 +3,8 @@ import { BrowserOnly } from "./BrowserOnly";
 
 /**
  * 메뉴 화면 내용을 브라우저에서만 그리는 틀.
- * 지금은 데이터가 브라우저(localStorage)에 있으므로 서버에서는 '불러오는 중' 화면만 미리 만들어 둡니다.
+ * 데이터는 브라우저에서 불러오므로(Supabase DB 또는 localStorage) 서버에서는 '불러오는 중' 화면만 미리 만들어 둡니다.
+ * DB에서 불러오는 동안에도 이 '불러오는 중' 화면이 보입니다.
  * (왼쪽 메뉴 같은 공통 틀은 서버에서 미리 그려져서 바로 보입니다.)
  */
 export function BrowserPage({ children }: { children: ReactNode }) {

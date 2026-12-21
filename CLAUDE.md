@@ -25,7 +25,8 @@
 
 ## 현재 구조 메모
 - 화면: `src/app/*/XxxView.tsx` (클라이언트), `page.tsx`는 `BrowserPage`로 감싸는 서버 래퍼
-- 데이터: `src/lib/store.tsx` 한 곳에서 관리 (현재 localStorage → Supabase로 교체 예정)
+- 데이터: `src/lib/store.tsx` 한 곳에서 관리. 연결 정보가 있으면 Supabase(`src/lib/db.ts`, `src/lib/supabase.ts`), 없으면 localStorage
+- DB 표 설계: `docs/supabase_schema.sql` (원생↔반은 `class_students` 연결표). 현재 RLS는 개발용 전체 허용 → 로그인 단계에서 교체
 - 데이터 구조: `src/lib/types.ts` (Supabase 테이블 설계 기준)
 - Next.js 16.5 + cacheComponents: 코드 작성 전 `node_modules/next/dist/docs/` 확인
 

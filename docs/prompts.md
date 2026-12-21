@@ -236,3 +236,76 @@
 - 토큰 값은 만들 때 한 번만 보여 주고 다시 볼 수 없음 → 기억이 안 나면 새로 만들기
 - 만들기: GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens (강의 6강 절차)
 - 이미 등록했는지 확인: PowerShell `[Environment]::GetEnvironmentVariable('GITHUB_TOKEN','User')` 결과가 비어 있지 않은지 (값을 남에게 보여 주지 않기)
+
+**결과 (2026-12-21)**
+- 사용자가 VS Code 터미널에서 `npm.cmd run push` 실행 → 업로드 성공 (커밋 387618f "화면 1차 완성 및 문서 정리")
+- GitHub 파일 목록 확인: `.env.local` 없음 (정상)
+- 참고: 토큰을 채팅에 붙여넣은 일이 있어 해당 토큰 폐기 후 재발급·재등록함 → 토큰은 환경변수에만 넣기
+
+---
+
+## #017 — 2026-12-21 · Vercel 배포 준비
+
+**지시 원문**
+> 터미널에서 하니까 성공했네. 지금 올라갔어. 그럼 이거를 버셀? 이었나? 거기에 등록해서 볼수있어?
+
+**수행 내용**
+- 회사 네트워크에서 vercel.com 접속 가능 확인
+- Vercel 가입(GitHub로 로그인) → 저장소 Import → Deploy 순서 안내
+- 현재 데이터는 브라우저(localStorage) 저장이라 환경변수 없이도 배포 가능, Supabase 연결 후 환경변수 2개 추가 예정
+- 주의 안내: Vercel 무료(Hobby)는 비상업적·개인용 → 실제 학원 운영에 쓰기 시작하면 Pro 플랜 검토 필요
+
+---
+
+## #018 — 2026-12-21 · 데이터를 Supabase DB에서 관리하도록 변경
+
+**지시 원문**
+> 그럼 이제 데이터를 DB에서 관리하는걸로 바꾸자
+
+**수행 내용**
+- `docs/supabase_schema.sql` 작성: 표 7개(teachers, classes, students, class_students, attendance, payments, notices) + 색인 + 임시 접근 정책
+  - 원생의 수강 반 목록(classIds)은 별도 표 `class_students`(수강 등록)로 분리
+  - 반/원생 삭제 시 관련 출결·수납·수강 등록은 DB가 자동으로 함께 삭제, 강사 삭제 시 반의 담당 강사 칸은 자동으로 비움
+- 새 파일 `src/lib/supabase.ts`(연결), `src/lib/db.ts`(DB ↔ 화면 데이터 변환, 읽기/쓰기)
+- `src/lib/store.tsx` 내부 교체: 화면은 즉시 반영 → 뒤에서 DB에 순서대로 저장, 실패 시 오류 표시 후 DB 내용으로 다시 불러오기
+  - 연결 정보(.env.local)가 비어 있으면 예전처럼 브라우저 저장으로 동작
+  - 1000줄이 넘는 표도 끝까지 나눠서 불러오기
+- `AppShell.tsx`: 왼쪽 아래에 저장 방식(DB/브라우저)·저장 중 표시, 오류 알림 띠 추가, 샘플 초기화 경고 문구 DB용으로 변경
+- `package.json`에 `@supabase/supabase-js` 추가 (사용자가 `npm.cmd install` 실행 필요)
+- 작업 공간에서 빌드 검사: 브라우저 저장 모드·DB 모드 둘 다 성공 (7개 경로)
+- 사용자 대기 항목: ① Supabase 프로젝트 생성 ② SQL Editor에서 schema 실행 ③ .env.local 입력 ④ npm install ⑤ Vercel 환경변수 등록
+- ⚠️ 로그인 전까지는 주소를 아는 누구나 데이터를 읽고 쓸 수 있음 → 실제 원생 정보는 로그인 기능 이후 입력
+
+**추가 질문**
+> 국가선택을 잘못했는데 괜찮나?
+
+**안내 내용**
+- Supabase 프로젝트 지역(Region)은 만든 뒤 바꿀 수 없음 → 바꾸려면 새 프로젝트를 만들어야 함
+- 잘못된 지역이어도 동작은 하지만, 멀수록(미국·유럽) 화면 저장·불러오기가 느려짐. 도쿄·싱가포르는 큰 차이 없음
+- 아직 실제 데이터가 없으므로 지금 삭제 후 Seoul로 다시 만드는 것을 권장 (SQL 재실행, .env.local 두 값 교체)
+
+**추가 질문 (프로젝트 생성 화면)**
+> region은 asia pacific 만 있고 data access 는어떤걸 선택해야되지
+
+**안내 내용**
+- Region: Seoul 선택지가 있으면 Seoul, 없으면 Asia Pacific (한국과 가까운 곳에 자동 배치)
+- Data access: Data API 사용 (끄면 프로그램이 DB에 접속 불가). 세부 옵션은 기본값, SQL에 권한(GRANT)·RLS가 포함되어 어느 쪽이든 동작
+
+**진행 보고**
+> sql 수행했고 supabase url하고 키값도 넣었어
+
+**확인 결과 (2026-12-21, 사용자 PC 내장 브라우저로 점검)**
+- .env.local: URL·Publishable key 형식 정상
+- 표 7개 모두 접근 가능(200, 데이터 0건), 쓰기·삭제 테스트 성공(임시 공지 1건 넣고 바로 삭제)
+- `node_modules/@supabase` 없음 → 사용자가 `npm.cmd install` 실행 필요
+
+---
+
+## #019 — 2026-12-21 · Supabase 연결 상태를 GitHub에 업로드
+
+**지시 원문**
+> 지금상태를 github에 push해줘
+
+**수행 내용**
+- `node_modules/@supabase` 설치 확인 (사용자가 `npm.cmd install` 완료)
+- 업로드 명령: `npm.cmd run push -- "Supabase DB 연결"` (`.env.local`은 자동 제외)
