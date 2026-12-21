@@ -405,3 +405,19 @@
 - 공통 창: `src/components/FeeModal.tsx`
 - 검사: 빌드·린트 통과, 세 화면에서 수강료 변경·미납 청구서 동시 변경 확인
 - 사용자 대기: Supabase SQL Editor에서 `docs/supabase_schema.sql` 다시 실행 (새 칸 2개)
+
+---
+
+## #025 — 2026-12-21 · 수업일지 가정 알림문 + AI 자동생성
+
+**지시 원문**
+> 수업일지에 가정 알림문을 추가해줘. 그리고 작성란 아래에 자동생성 버튼을 만들고 그버튼을 누르면 위에 수업내용과 특이사항을 ai가 요약해서 작성하는 기능을 만들어줘. 이것도 claude api로 연동하면 될거같애. 지금은 일주일이 안되서 api key가 없는데 이거는 일주일 지나면 apikey를 등록할거니까 우선 기능만 만들어줘
+
+**수행 내용**
+- 수업일지에 "🏠 가정 알림문" 칸 추가 (DB: lesson_logs.parent_notice), 지난 일지 목록에서 펼쳐 보기
+- 칸 아래 버튼: ✨ 자동생성(수업 내용·과제·특이사항 → Claude API가 학부모용 존댓말 알림문 작성, 없는 내용은 지어내지 않음, 부정적 특이사항은 부드럽게) / ↩ 되돌리기 / 📋 복사(카톡 붙여넣기용)
+- 서버 API `src/app/api/generate-parent-notice/route.ts` 추가, Claude 호출·로그인 확인 공통 도구 `src/lib/server/claude.ts`로 분리(상담 요약도 같은 도구 사용)
+- API 키 없을 때는 "ANTHROPIC_API_KEY를 등록해 주세요" 안내만 표시 → 키 등록하면 바로 동작
+- 검사: 빌드·린트 통과, 가짜 Claude 서버로 자동생성 → 저장 확인
+
+**사용자 대기**: SQL Editor에서 `docs/supabase_schema.sql` 다시 실행 (새 칸 parent_notice), 1주일 후 API 키 등록

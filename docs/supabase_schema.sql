@@ -93,6 +93,8 @@ alter table public.students add column if not exists pay_day smallint check (pay
 alter table public.students add column if not exists custom_fee integer check (custom_fee >= 0);
 alter table public.students add column if not exists fee_note text not null default '';
 
+-- [4차] 수업일지 가정 알림문 (학부모께 보낼 글). lesson_logs 표 아래에서 추가
+
 -- [2차] 상담 기록 (입회 전 예비 원생)
 create table if not exists public.consultations (
   id             text primary key,
@@ -126,6 +128,8 @@ create table if not exists public.lesson_logs (
 
 -- [2차] 관리자 설정 (학원 정보·수납 알림 기준·결제선생 연동 정보 등)
 -- ⚠️ 결제선생 API Key 같은 비밀 값은 이 표에 넣지 않습니다 (서버 환경변수로 관리)
+alter table public.lesson_logs add column if not exists parent_notice text not null default '';
+
 create table if not exists public.app_settings (
   key         text primary key,
   value       jsonb not null default '{}'::jsonb,

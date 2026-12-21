@@ -49,7 +49,7 @@ const toConsultation = (r: Row): Consultation => ({
 });
 const toLessonLog = (r: Row): LessonLog => ({
   id: str(r.id), classId: str(r.class_id), studentId: str(r.student_id), date: str(r.date),
-  content: str(r.content), homework: str(r.homework), memo: str(r.memo),
+  content: str(r.content), homework: str(r.homework), memo: str(r.memo), parentNotice: str(r.parent_notice),
 });
 
 // ---------- 화면 데이터 → DB 행 ----------
@@ -80,7 +80,7 @@ const fromConsultation = (c: Consultation) => ({
 });
 const fromLessonLog = (l: LessonLog) => ({
   id: l.id, class_id: l.classId, student_id: l.studentId, date: l.date,
-  content: l.content, homework: l.homework, memo: l.memo,
+  content: l.content, homework: l.homework, memo: l.memo, parent_notice: l.parentNotice,
 });
 
 const SETTINGS_KEY = "main";

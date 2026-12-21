@@ -121,6 +121,7 @@ export interface LessonLog {
   content: string; // 수업 내용
   homework: string; // 과제
   memo: string; // 특이사항·태도
+  parentNotice: string; // 가정 알림문 (학부모께 보낼 글)
 }
 
 /** 관리자 설정 (운영하면서 바뀔 수 있는 값) */

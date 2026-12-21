@@ -128,9 +128,9 @@ export function createSampleData(): AppData {
 
   // 수업일지: 중등 수학 심화반 원생 일부
   const lessonLogs: LessonLog[] = [
-    { id: "l1", classId: "c2", studentId: "s5", date: addDays(t, -6), content: "일차방정식 활용 문제 풀이", homework: "교재 42~45쪽", memo: "집중도 좋음" },
-    { id: "l2", classId: "c2", studentId: "s5", date: addDays(t, -1), content: "연립방정식 개념", homework: "교재 46~48쪽", memo: "" },
-    { id: "l3", classId: "c2", studentId: "s6", date: addDays(t, -1), content: "연립방정식 개념", homework: "교재 46~48쪽", memo: "지난 과제 미제출 → 보호자 연락 필요" },
+    { id: "l1", classId: "c2", studentId: "s5", date: addDays(t, -6), content: "일차방정식 활용 문제 풀이", homework: "교재 42~45쪽", memo: "집중도 좋음", parentNotice: "" },
+    { id: "l2", classId: "c2", studentId: "s5", date: addDays(t, -1), content: "연립방정식 개념", homework: "교재 46~48쪽", memo: "", parentNotice: "" },
+    { id: "l3", classId: "c2", studentId: "s6", date: addDays(t, -1), content: "연립방정식 개념", homework: "교재 46~48쪽", memo: "지난 과제 미제출 → 보호자 연락 필요", parentNotice: "" },
   ];
 
   return {

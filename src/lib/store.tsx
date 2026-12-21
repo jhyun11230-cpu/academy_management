@@ -36,6 +36,7 @@ function loadLocal(): AppData {
       const saved = JSON.parse(raw) as Partial<AppData>;
       const d = { ...emptyData(), ...saved, settings: { ...DEFAULT_SETTINGS, ...(saved.settings ?? {}) } };
       // 예전에 저장된 원생에는 수납일 칸이 없으므로 채워 줌
+      d.lessonLogs = d.lessonLogs.map((l) => ({ ...l, parentNotice: l.parentNotice ?? "" }));
       d.students = d.students.map((st) => ({
         ...st, payDay: st.payDay ?? null, customFee: st.customFee ?? null, feeNote: st.feeNote ?? "",
       }));

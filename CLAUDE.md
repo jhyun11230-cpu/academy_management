@@ -17,6 +17,7 @@
 - 이 세션의 PATH에 Node가 없을 수 있음 → `C:\Program Files\nodejs`를 PATH 앞에 붙여 실행.
 - GitHub 저장소: https://github.com/jhyun11230-cpu/academy_management.git (main 브랜치)
 - PowerShell에서 npm/npx는 `npm.cmd`, `npx.cmd`로 실행 (ps1 실행 정책 회피).
+- 원격 도구(Claude)로는 사용자 PC에서 명령 실행 불가, `.env*`·`.vscode` 쓰기 불가 → 빌드·업로드 명령은 사용자가 VS Code 터미널에서 실행
 
 ## 개발 순서 (사용자 결정, 2026-12-20)
 1. **화면(UI) 먼저** — 임시(샘플) 데이터로 화면을 만들고 확인한다.
@@ -30,7 +31,8 @@
 - RLS: 로그인한 사람(authenticated)만 전체 허용, anon 차단. 역할 구분(원장/강사)은 아직 없음
 - 로그인: `src/lib/auth.tsx`(상태), `src/components/AuthGate.tsx`(로그인 화면). Supabase 연결 정보가 없으면 로그인 없이 localStorage 모드
 - 메뉴: `src/lib/menus.ts`. 상담(`/consultations`), 학생별 수납(`/payments-by-student`, 계산은 `src/lib/billing.ts`), 관리자(`/admin`, `app_settings` 표의 key='main' JSON), 수업일지(`src/app/classes/ClassDetail.tsx`)
-- 상담 AI 요약: 받아쓰기는 브라우저 Web Speech API(`src/lib/dictation.ts`, Claude API는 음성 입력 미지원), 요약은 서버 `src/app/api/summarize-consultation/route.ts`에서 Claude API 직접 호출(fetch, SDK 미사용). 서버 전용 환경변수 `ANTHROPIC_API_KEY`(+선택 `ANTHROPIC_MODEL`), 로그인 토큰 확인
+- 상담 AI 요약: 받아쓰기는 브라우저 Web Speech API(`src/lib/dictation.ts`, Claude API는 음성 입력 미지원), 요약은 서버 `src/app/api/summarize-consultation/route.ts`에서 Claude API 직접 호출(fetch, SDK 미사용).
+  수업일지 가정 알림문 자동생성은 `src/app/api/generate-parent-notice/route.ts`. 공통 도구(로그인 확인·Claude 호출) `src/lib/server/claude.ts`. 2026-12-21 기준 API 키 미등록(Max 크레딧 7일 대기). 서버 전용 환경변수 `ANTHROPIC_API_KEY`(+선택 `ANTHROPIC_MODEL`), 로그인 토큰 확인
 - 결제선생: API 키 미발급. 키는 절대 app_settings에 넣지 않고 서버 전용 환경변수로. 발송은 서버(Route Handler)에서 해야 함
 - 데이터 구조: `src/lib/types.ts` (Supabase 테이블 설계 기준)
 - Next.js 16.5 + cacheComponents: 코드 작성 전 `node_modules/next/dist/docs/` 확인
