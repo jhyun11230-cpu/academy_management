@@ -29,7 +29,8 @@ const toStudent = (r: Row, classIds: string[]): Student => ({
   id: str(r.id), name: str(r.name), grade: str(r.grade), school: str(r.school), phone: str(r.phone),
   parentName: str(r.parent_name), parentPhone: str(r.parent_phone), classIds,
   status: str(r.status) as StudentStatus, enrolledAt: str(r.enrolled_at),
-  payDay: r.pay_day == null ? null : Number(r.pay_day), memo: str(r.memo),
+  payDay: r.pay_day == null ? null : Number(r.pay_day),
+  customFee: r.custom_fee == null ? null : Number(r.custom_fee), feeNote: str(r.fee_note), memo: str(r.memo),
 });
 const toAttendance = (r: Row): AttendanceRecord => ({
   id: str(r.id), date: str(r.date), classId: str(r.class_id), studentId: str(r.student_id),
@@ -61,7 +62,8 @@ const fromClass = (c: ClassRoom) => ({
 });
 const fromStudent = (s: Student) => ({
   id: s.id, name: s.name, grade: s.grade, school: s.school, phone: s.phone, parent_name: s.parentName,
-  parent_phone: s.parentPhone, status: s.status, enrolled_at: orNull(s.enrolledAt), pay_day: s.payDay, memo: s.memo,
+  parent_phone: s.parentPhone, status: s.status, enrolled_at: orNull(s.enrolledAt), pay_day: s.payDay,
+  custom_fee: s.customFee, fee_note: s.feeNote, memo: s.memo,
 });
 const fromAttendance = (a: AttendanceRecord) => ({
   id: a.id, date: a.date, class_id: a.classId, student_id: a.studentId, status: a.status,

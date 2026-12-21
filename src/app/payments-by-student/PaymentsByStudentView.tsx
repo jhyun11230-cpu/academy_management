@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { FeeLabel, FeeModal } from "@/components/FeeModal";
 import { Badge, Button, Card, EmptyState, PageHeader, Segmented, StatCard, inputBase, tableCls, type Tone } from "@/components/ui";
 import { billingCycleOf, type BillingCycle } from "@/lib/billing";
 import { monthlyFeeOf, useStore } from "@/lib/store";
@@ -31,6 +32,8 @@ export function PaymentsByStudentView() {
   const [filter, setFilter] = useState<Filter>("전체");
   const [query, setQuery] = useState("");
   const [paying, setPaying] = useState<{ payment: Payment; name: string } | null>(null);
+  const [feeEdit, setFeeEdit] = useState<{ studentId: string; month?: string } | null>(null);
+  const feeStudent = feeEdit ? data.students.find((s) => s.id === feeEdit.studentId) : undefined;
   const notifyDays = data.settings.notifyDaysBefore;
   const [daysInput, setDaysInput] = useState(String(notifyDays));
   const t = today();
@@ -202,7 +205,16 @@ export function PaymentsByStudentView() {
                         {r.s.parentPhone || <span className="text-rose-500">미등록</span>}
                         {r.s.parentName && <div className="text-xs text-slate-400">{r.s.parentName}</div>}
                       </td>
-                      <td className="px-4 py-3 text-right font-semibold">{won(r.fee)}</td>
+                      <td className="px-4 py-3 text-right font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => setFeeEdit({ studentId: r.s.id, month: c?.month })}
+                          className="rounded px-1 text-right hover:bg-indigo-50 hover:text-indigo-700"
+                          title="눌러서 이 원생의 월 수강료 변경 (프로모션·할인)"
+                        >
+                          <FeeLabel student={r.s} fee={r.fee} /> <span className="text-xs text-slate-300">✎</span>
+                        </button>
+                      </td>
                       <td className="px-4 py-3">
                         <select
                           className={`${inputBase} py-1`}
@@ -268,6 +280,7 @@ export function PaymentsByStudentView() {
         🔔 노란 줄 = 알림 대상 · 빨간 줄 = 수납일 지남(연체). 납부 처리한 내역은 &lsquo;수납 관리(월별)&rsquo;에도 똑같이 보입니다.
       </p>
 
+      {feeStudent && <FeeModal student={feeStudent} billMonth={feeEdit?.month} onClose={() => setFeeEdit(null)} />}
       {paying && (
         <PayModal
           payment={paying.payment}

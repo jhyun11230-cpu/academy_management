@@ -30,6 +30,7 @@
 - RLS: 로그인한 사람(authenticated)만 전체 허용, anon 차단. 역할 구분(원장/강사)은 아직 없음
 - 로그인: `src/lib/auth.tsx`(상태), `src/components/AuthGate.tsx`(로그인 화면). Supabase 연결 정보가 없으면 로그인 없이 localStorage 모드
 - 메뉴: `src/lib/menus.ts`. 상담(`/consultations`), 학생별 수납(`/payments-by-student`, 계산은 `src/lib/billing.ts`), 관리자(`/admin`, `app_settings` 표의 key='main' JSON), 수업일지(`src/app/classes/ClassDetail.tsx`)
+- 상담 AI 요약: 받아쓰기는 브라우저 Web Speech API(`src/lib/dictation.ts`, Claude API는 음성 입력 미지원), 요약은 서버 `src/app/api/summarize-consultation/route.ts`에서 Claude API 직접 호출(fetch, SDK 미사용). 서버 전용 환경변수 `ANTHROPIC_API_KEY`(+선택 `ANTHROPIC_MODEL`), 로그인 토큰 확인
 - 결제선생: API 키 미발급. 키는 절대 app_settings에 넣지 않고 서버 전용 환경변수로. 발송은 서버(Route Handler)에서 해야 함
 - 데이터 구조: `src/lib/types.ts` (Supabase 테이블 설계 기준)
 - Next.js 16.5 + cacheComponents: 코드 작성 전 `node_modules/next/dist/docs/` 확인

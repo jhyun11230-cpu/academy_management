@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { Badge, Button, Card, EmptyState, Field, Modal, PageHeader, Segmented, StatCard, inputCls, inputBase, tableCls } from "@/components/ui";
+import { FeeModal } from "@/components/FeeModal";
 import { monthlyFeeOf, useStore } from "@/lib/store";
 import { PAY_METHODS, type Payment, type PayMethod } from "@/lib/types";
 import { addMonths, formatMonthKo, newId, thisMonth, today, won } from "@/lib/utils";
@@ -15,6 +16,8 @@ export function PaymentsView() {
   const [query, setQuery] = useState("");
   const [paying, setPaying] = useState<Payment | null>(null);
   const [editing, setEditing] = useState<Payment | null>(null);
+  const [feeStudentId, setFeeStudentId] = useState<string | null>(null);
+  const feeStudent = feeStudentId ? data.students.find((s) => s.id === feeStudentId) : undefined;
 
   const studentMap = useMemo(() => new Map(data.students.map((s) => [s.id, s])), [data.students]);
   const classMap = useMemo(() => new Map(data.classes.map((c) => [c.id, c])), [data.classes]);
@@ -132,6 +135,9 @@ export function PaymentsView() {
                     <td className="px-4 py-3">
                       <span className="font-medium text-slate-900">{s.name}</span>{" "}
                       <span className="text-xs text-slate-400">{s.grade}</span>
+                      {s.customFee !== null && (
+                        <span className="ml-1 rounded bg-indigo-50 px-1 py-0.5 text-[10px] font-medium text-indigo-700" title={s.feeNote}>수강료 조정</span>
+                      )}
                       {p.memo && <div className="text-xs text-slate-400">📝 {p.memo}</div>}
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-500">
@@ -148,7 +154,10 @@ export function PaymentsView() {
                         ) : (
                           <Button size="sm" onClick={() => setPaying(p)}>납부 처리</Button>
                         )}
-                        <Button size="sm" variant="secondary" onClick={() => setEditing(p)}>수정</Button>
+                        <Button size="sm" variant="secondary" onClick={() => setEditing(p)}>청구서 수정</Button>
+                        <Button size="sm" variant="secondary" onClick={() => setFeeStudentId(s.id)} title="이 원생의 매월 수강료(프로모션·할인)를 바꿉니다">
+                          수강료
+                        </Button>
                         <Button size="sm" variant="ghost" className="text-rose-600" onClick={() => handleDelete(p, s.name)}>삭제</Button>
                       </div>
                     </td>
@@ -171,6 +180,7 @@ export function PaymentsView() {
           }}
         />
       )}
+      {feeStudent && <FeeModal student={feeStudent} billMonth={month} onClose={() => setFeeStudentId(null)} />}
       {editing && (
         <BillModal
           initial={editing}

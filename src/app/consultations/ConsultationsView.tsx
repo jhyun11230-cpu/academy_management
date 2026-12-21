@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
+import { summarizeConsultation } from "@/lib/ai";
+import { useDictation } from "@/lib/dictation";
 import { Badge, Button, Card, EmptyState, Field, Modal, PageHeader, Segmented, StatCard, inputBase, inputCls, tableCls, type Tone } from "@/components/ui";
 import { useStore } from "@/lib/store";
 import { CONSULT_RESULTS, GRADES, type ConsultResult, type Consultation, type Student } from "@/lib/types";
@@ -230,6 +232,39 @@ function ConsultForm({
   const set = <K extends keyof Consultation>(key: K, value: Consultation[K]) => setF((p) => ({ ...p, [key]: value }));
   const channelOptions = f.channel && !channels.includes(f.channel) ? [...channels, f.channel] : channels;
 
+  // 🎤 받아쓰기: 확정된 문장을 상담 내용 끝에 이어 붙임
+  const dictation = useDictation((text) => {
+    if (!text) return;
+    setF((p) => ({ ...p, content: p.content.trim() ? `${p.content.trimEnd()} ${text}` : text }));
+  });
+
+  // ✨ AI 요약
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState("");
+  const [beforeAi, setBeforeAi] = useState<Pick<Consultation, "content" | "subject" | "resultMemo"> | null>(null);
+
+  async function runSummary() {
+    if (dictation.listening) dictation.stop();
+    setAiBusy(true);
+    setAiError("");
+    try {
+      const r = await summarizeConsultation({ text: f.content, name: f.name, grade: f.grade });
+      setBeforeAi({ content: f.content, subject: f.subject, resultMemo: f.resultMemo });
+      // 이미 적어 둔 관심 과목·결과 메모는 그대로 두고, 빈 칸만 AI 결과로 채움
+      setF((p) => ({ ...p, content: r.content, subject: p.subject || r.subject, resultMemo: p.resultMemo || r.resultMemo }));
+    } catch (e) {
+      setAiError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  function undoSummary() {
+    if (!beforeAi) return;
+    setF((p) => ({ ...p, ...beforeAi }));
+    setBeforeAi(null);
+  }
+
   function validated(): Consultation | null {
     if (!f.name.trim()) {
       alert("학생 이름을 입력해 주세요.");
@@ -240,11 +275,13 @@ function ConsultForm({
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    if (dictation.listening) dictation.stop();
     const c = validated();
     if (c) onSave(c);
   }
 
   function enroll() {
+    if (dictation.listening) dictation.stop();
     const c = validated();
     if (c) onEnroll(c);
   }
@@ -297,14 +334,59 @@ function ConsultForm({
         <Field label="연락처">
           <input className={inputCls} value={f.phone} onChange={(e) => set("phone", formatPhone(e.target.value))} placeholder="010-0000-0000" inputMode="tel" />
         </Field>
-        <Field label="상담 내용" className="sm:col-span-2">
+        <div className="sm:col-span-2">
+          <div className="mb-1 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-slate-600">상담 내용</span>
+            <div className="ml-auto flex flex-wrap gap-1.5">
+              {dictation.listening ? (
+                <Button size="sm" variant="danger" onClick={dictation.stop}>
+                  <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-white" /> 받아쓰기 멈춤
+                </Button>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={dictation.start}
+                  disabled={!dictation.supported || aiBusy}
+                  title={dictation.supported ? "말하면 상담 내용에 글자로 적힙니다" : "이 브라우저는 음성 인식을 지원하지 않습니다 (크롬·엣지 이용)"}
+                >
+                  🎤 말로 입력
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={runSummary}
+                disabled={aiBusy || f.content.trim().length < 5}
+                title="받아쓴 내용을 AI가 항목별로 정리합니다"
+              >
+                {aiBusy ? "요약 중…" : "✨ AI 요약"}
+              </Button>
+              {beforeAi && !aiBusy && (
+                <Button size="sm" variant="ghost" onClick={undoSummary}>↩ 요약 전으로</Button>
+              )}
+            </div>
+          </div>
           <textarea
-            className={`${inputCls} min-h-28`}
+            className={`${inputCls} min-h-36`}
             value={f.content}
             onChange={(e) => set("content", e.target.value)}
-            placeholder="현재 성적·고민, 희망 요일·시간, 다른 학원 비교 여부, 레벨테스트 결과 등"
+            placeholder="직접 적거나 🎤 말로 입력을 누르고 말해 보세요. 다 말한 뒤 ✨ AI 요약을 누르면 항목별로 정리됩니다."
           />
-        </Field>
+          {dictation.listening && (
+            <p className="mt-1 text-xs text-rose-600">
+              🔴 듣는 중… {dictation.interim && <span className="text-slate-400">{dictation.interim}</span>}
+            </p>
+          )}
+          {!dictation.supported && (
+            <p className="mt-1 text-xs text-slate-400">이 브라우저에서는 음성 입력을 쓸 수 없습니다. 크롬이나 엣지에서 열어 주세요.</p>
+          )}
+          {dictation.error && <p className="mt-1 text-xs text-rose-600">{dictation.error}</p>}
+          {aiError && <p className="mt-1 text-xs text-rose-600">⚠️ {aiError}</p>}
+          {beforeAi && !aiBusy && (
+            <p className="mt-1 text-xs text-indigo-600">✨ AI가 정리했습니다. 내용을 확인하고 필요하면 고친 뒤 저장해 주세요.</p>
+          )}
+        </div>
 
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:col-span-2">
           <span className="mb-2 block text-xs font-medium text-slate-600">상담 결과</span>

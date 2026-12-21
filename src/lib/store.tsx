@@ -36,7 +36,9 @@ function loadLocal(): AppData {
       const saved = JSON.parse(raw) as Partial<AppData>;
       const d = { ...emptyData(), ...saved, settings: { ...DEFAULT_SETTINGS, ...(saved.settings ?? {}) } };
       // 예전에 저장된 원생에는 수납일 칸이 없으므로 채워 줌
-      d.students = d.students.map((st) => ({ ...st, payDay: st.payDay ?? null }));
+      d.students = d.students.map((st) => ({
+        ...st, payDay: st.payDay ?? null, customFee: st.customFee ?? null, feeNote: st.feeNote ?? "",
+      }));
       return d;
     }
   } catch {
@@ -119,9 +121,14 @@ export function useStoreStatus(): StoreStatus {
   return v;
 }
 
-/** 원생의 월 수강료 합계 (수강 중인 반 수강료 합) */
-export function monthlyFeeOf(student: Student, classes: ClassRoom[]): number {
+/** 수강 중인 반 수강료 합계 (기본 수강료) */
+export function classFeeOf(student: Pick<Student, "classIds">, classes: ClassRoom[]): number {
   return student.classIds.reduce((sum, id) => sum + (classes.find((c) => c.id === id)?.fee ?? 0), 0);
+}
+
+/** 원생의 실제 월 수강료: 직접 지정한 금액이 있으면 그 금액, 없으면 반 수강료 합계 */
+export function monthlyFeeOf(student: Pick<Student, "classIds" | "customFee">, classes: ClassRoom[]): number {
+  return student.customFee ?? classFeeOf(student, classes);
 }
 
 function createDeferred() {

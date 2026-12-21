@@ -2,7 +2,8 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { Badge, Button, Card, EmptyState, Field, Modal, PageHeader, Segmented, inputCls, inputBase, tableCls, type Tone } from "@/components/ui";
-import { monthlyFeeOf, useStore } from "@/lib/store";
+import { FeeFields, FeeLabel } from "@/components/FeeModal";
+import { classFeeOf, monthlyFeeOf, useStore } from "@/lib/store";
 import { GRADES, STUDENT_STATUSES, type Student, type StudentStatus } from "@/lib/types";
 import { formatPhone, newId, today, won } from "@/lib/utils";
 
@@ -11,7 +12,8 @@ const statusTone: Record<StudentStatus, Tone> = { 재원: "green", 휴원: "ambe
 export function blankStudent(): Student {
   return {
     id: "", name: "", grade: "중1", school: "", phone: "", parentName: "", parentPhone: "",
-    classIds: [], status: "재원", enrolledAt: today(), payDay: Number(today().slice(8)), memo: "",
+    classIds: [], status: "재원", enrolledAt: today(), payDay: Number(today().slice(8)),
+    customFee: null, feeNote: "", memo: "",
   };
 }
 
@@ -128,7 +130,7 @@ export function StudentsView() {
                       {s.parentPhone || "-"}
                       {s.parentName && <div className="text-xs text-slate-400">{s.parentName}</div>}
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{won(monthlyFeeOf(s, data.classes))}</td>
+                    <td className="px-4 py-3 text-slate-600"><FeeLabel student={s} fee={monthlyFeeOf(s, data.classes)} /></td>
                     <td className="px-4 py-3"><Badge tone={statusTone[s.status]}>{s.status}</Badge></td>
                     <td className="px-4 py-3 text-slate-500">{s.enrolledAt}</td>
                     <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
@@ -257,7 +259,17 @@ export function StudentForm({ student, onClose, onSave }: { student: Student; on
               })}
             </div>
           )}
-          <p className="mt-2 text-xs text-slate-500">월 수강료 합계: <b>{won(monthlyFeeOf(f, data.classes))}</b></p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 p-4 sm:col-span-2">
+          <span className="mb-2 block text-xs font-medium text-slate-600">월 수강료</span>
+          <FeeFields
+            baseFee={classFeeOf(f, data.classes)}
+            customFee={f.customFee}
+            feeNote={f.feeNote}
+            onChange={(v) => setF((p) => ({ ...p, ...v }))}
+          />
+          <p className="mt-3 text-sm">실제 월 수강료: <b>{won(monthlyFeeOf(f, data.classes))}</b></p>
         </div>
 
         <Field label="메모" className="sm:col-span-2">

@@ -56,8 +56,14 @@ export function createSampleData(): AppData {
     enrolledAt: addDays(t, -daysAgo),
     // 수납일: 오늘 기준 며칠 앞뒤로 흩어 놓아 D-day 화면을 확인할 수 있게 함
     payDay: Number(addDays(t, ((i * 3) % 28) - 4).slice(8)),
+    customFee: null,
+    feeNote: "",
     memo: "",
   }));
+
+  // 수강료 조정 예시: 형제 할인, 신규 등록 프로모션
+  students[5] = { ...students[5], customFee: 720000, feeNote: "형제 할인 10% (장하린과 형제)" };
+  students[8] = { ...students[8], customFee: 400000, feeNote: "신규 등록 프로모션 (3개월)" };
 
   const active = students.filter((s) => s.status === "재원");
 
@@ -80,7 +86,7 @@ export function createSampleData(): AppData {
 
   // 수납: 지난달은 전원 완납, 이번 달은 일부 미납
   const feeOf = (s: Student) =>
-    s.classIds.reduce((sum, id) => sum + (classes.find((c) => c.id === id)?.fee ?? 0), 0);
+    s.customFee ?? s.classIds.reduce((sum, id) => sum + (classes.find((c) => c.id === id)?.fee ?? 0), 0);
   const methods = ["카드", "계좌이체", "현금"] as const;
   const payments: Payment[] = [];
   active.forEach((s, i) => {

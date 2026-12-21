@@ -56,6 +56,10 @@ export interface Student {
   enrolledAt: string; // 등록일 YYYY-MM-DD
   /** 매월 수강료 납부일 (1~31). null = 미지정 */
   payDay: number | null;
+  /** 월 수강료 직접 지정 (프로모션·할인 등). null = 수강 반 수강료 합계 그대로 */
+  customFee: number | null;
+  /** 수강료 조정 사유 (예: 형제 할인 10%) */
+  feeNote: string;
   memo: string;
 }
 

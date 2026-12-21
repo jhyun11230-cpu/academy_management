@@ -89,6 +89,10 @@ create table if not exists public.notices (
 -- [2차] 원생의 매월 수강료 납부일 (1~31일, 비워 두면 미지정)
 alter table public.students add column if not exists pay_day smallint check (pay_day between 1 and 31);
 
+-- [3차] 원생별 월 수강료 직접 지정 (프로모션·할인). 비워 두면 수강 반 수강료 합계
+alter table public.students add column if not exists custom_fee integer check (custom_fee >= 0);
+alter table public.students add column if not exists fee_note text not null default '';
+
 -- [2차] 상담 기록 (입회 전 예비 원생)
 create table if not exists public.consultations (
   id             text primary key,
