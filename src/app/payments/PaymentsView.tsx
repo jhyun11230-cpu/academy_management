@@ -60,8 +60,8 @@ export function PaymentsView() {
   return (
     <>
       <PageHeader
-        title="수납 관리"
-        description="월별 수강료 청구서를 만들고 납부 여부를 관리합니다."
+        title="수납 관리(월별)"
+        description="월별 수강료 청구서를 한 번에 만들고 납부 여부를 관리합니다. 학생마다 납부일이 다르면 '수납 관리(학생별)'을 이용하세요."
         actions={
           <>
             <Button variant="secondary" onClick={() => setEditing({ id: "", studentId: "", month, amount: 0, paid: false, paidAt: "", method: "", memo: "" })}>
@@ -185,7 +185,7 @@ export function PaymentsView() {
   );
 }
 
-function PayModal({ payment, studentName, onClose, onSave }: { payment: Payment; studentName: string; onClose: () => void; onSave: (p: Payment) => void }) {
+export function PayModal({ payment, studentName, onClose, onSave }: { payment: Payment; studentName: string; onClose: () => void; onSave: (p: Payment) => void }) {
   const [method, setMethod] = useState<PayMethod>("카드");
   const [paidAt, setPaidAt] = useState(today());
   const [amount, setAmount] = useState(payment.amount);

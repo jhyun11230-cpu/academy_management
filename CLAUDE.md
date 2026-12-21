@@ -21,12 +21,16 @@
 ## 개발 순서 (사용자 결정, 2026-12-20)
 1. **화면(UI) 먼저** — 임시(샘플) 데이터로 화면을 만들고 확인한다.
 2. 화면에 맞춰 **Supabase DB 구성** → 임시 데이터를 실제 DB로 교체한다.
-3. **로그인은 제일 마지막.** 그 전까지는 로그인 없이 모든 화면에 접근 가능하게 둔다.
+3. **로그인은 제일 마지막.** → 2026-12-21 구현 완료 (Supabase Auth 이메일·비밀번호, 계정은 대시보드에서 수동 생성, 가입 비활성화)
 
 ## 현재 구조 메모
 - 화면: `src/app/*/XxxView.tsx` (클라이언트), `page.tsx`는 `BrowserPage`로 감싸는 서버 래퍼
 - 데이터: `src/lib/store.tsx` 한 곳에서 관리. 연결 정보가 있으면 Supabase(`src/lib/db.ts`, `src/lib/supabase.ts`), 없으면 localStorage
-- DB 표 설계: `docs/supabase_schema.sql` (원생↔반은 `class_students` 연결표). 현재 RLS는 개발용 전체 허용 → 로그인 단계에서 교체
+- DB 표 설계: `docs/supabase_schema.sql` (원생↔반은 `class_students` 연결표). 여러 번 실행해도 안전, 표 추가 시 이 파일에 이어 씀
+- RLS: 로그인한 사람(authenticated)만 전체 허용, anon 차단. 역할 구분(원장/강사)은 아직 없음
+- 로그인: `src/lib/auth.tsx`(상태), `src/components/AuthGate.tsx`(로그인 화면). Supabase 연결 정보가 없으면 로그인 없이 localStorage 모드
+- 메뉴: `src/lib/menus.ts`. 상담(`/consultations`), 학생별 수납(`/payments-by-student`, 계산은 `src/lib/billing.ts`), 관리자(`/admin`, `app_settings` 표의 key='main' JSON), 수업일지(`src/app/classes/ClassDetail.tsx`)
+- 결제선생: API 키 미발급. 키는 절대 app_settings에 넣지 않고 서버 전용 환경변수로. 발송은 서버(Route Handler)에서 해야 함
 - 데이터 구조: `src/lib/types.ts` (Supabase 테이블 설계 기준)
 - Next.js 16.5 + cacheComponents: 코드 작성 전 `node_modules/next/dist/docs/` 확인
 

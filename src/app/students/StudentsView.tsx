@@ -8,10 +8,10 @@ import { formatPhone, newId, today, won } from "@/lib/utils";
 
 const statusTone: Record<StudentStatus, Tone> = { 재원: "green", 휴원: "amber", 퇴원: "gray" };
 
-function blankStudent(): Student {
+export function blankStudent(): Student {
   return {
     id: "", name: "", grade: "중1", school: "", phone: "", parentName: "", parentPhone: "",
-    classIds: [], status: "재원", enrolledAt: today(), memo: "",
+    classIds: [], status: "재원", enrolledAt: today(), payDay: Number(today().slice(8)), memo: "",
   };
 }
 
@@ -160,7 +160,7 @@ export function StudentsView() {
   );
 }
 
-function StudentForm({ student, onClose, onSave }: { student: Student; onClose: () => void; onSave: (s: Student) => void }) {
+export function StudentForm({ student, onClose, onSave }: { student: Student; onClose: () => void; onSave: (s: Student) => void }) {
   const { data } = useStore();
   const [f, setF] = useState<Student>(student);
   const isNew = !student.id;
@@ -214,6 +214,19 @@ function StudentForm({ student, onClose, onSave }: { student: Student; onClose: 
         <Field label="등록일">
           <input type="date" className={inputCls} value={f.enrolledAt} onChange={(e) => set("enrolledAt", e.target.value)} />
         </Field>
+        <Field label="수강료 납부일 (매월)">
+          <select
+            className={inputCls}
+            value={f.payDay ?? ""}
+            onChange={(e) => set("payDay", e.target.value ? Number(e.target.value) : null)}
+          >
+            <option value="">미지정</option>
+            {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+              <option key={d} value={d}>매월 {d}일{d >= 29 ? " (없는 달은 말일)" : ""}</option>
+            ))}
+          </select>
+        </Field>
+        <div className="hidden sm:block" />
         <Field label="보호자 이름">
           <input className={inputCls} value={f.parentName} onChange={(e) => set("parentName", e.target.value)} />
         </Field>

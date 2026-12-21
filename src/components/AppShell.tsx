@@ -4,16 +4,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { MENUS } from "@/lib/menus";
+import { useAuth } from "@/lib/auth";
 import { useResetToSample, useStoreStatus } from "@/lib/store";
 
 function isActive(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+  // "/payments"가 "/payments-by-student"까지 켜지지 않도록 정확히 비교
+  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const resetToSample = useResetToSample();
   const status = useStoreStatus();
+  const auth = useAuth();
+
+  function handleSignOut() {
+    if (confirm("로그아웃할까요?")) auth.signOut();
+  }
   const isDb = status.mode === "supabase";
 
   function handleReset() {
@@ -61,13 +68,28 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button type="button" onClick={handleReset} className="mt-2 underline hover:text-slate-600">
             샘플 데이터로 초기화
           </button>
+          {auth.enabled && auth.user && (
+            <div className="mt-3 border-t border-slate-100 pt-3">
+              <p className="truncate text-slate-500" title={auth.user.email}>👤 {auth.user.email}</p>
+              <button type="button" onClick={handleSignOut} className="mt-1 underline hover:text-slate-600">
+                로그아웃
+              </button>
+            </div>
+          )}
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* 모바일: 상단 메뉴 */}
         <header className="sticky top-0 z-40 border-b border-slate-200 bg-white md:hidden">
-          <div className="px-4 pt-3 font-bold text-slate-900">학원 운영</div>
+          <div className="flex items-center justify-between px-4 pt-3">
+            <span className="font-bold text-slate-900">학원 운영</span>
+            {auth.enabled && auth.user && (
+              <button type="button" onClick={handleSignOut} className="text-xs text-slate-500 underline">
+                로그아웃
+              </button>
+            )}
+          </div>
           <nav className="flex gap-1 overflow-x-auto px-2 py-2">
             {MENUS.map((m) => (
               <Link

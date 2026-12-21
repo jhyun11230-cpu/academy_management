@@ -5,6 +5,7 @@ import { Badge, Button, Card, EmptyState, Field, Modal, PageHeader, Segmented, i
 import { useStore } from "@/lib/store";
 import { WEEKDAYS, type ClassRoom } from "@/lib/types";
 import { newId, sortDays, won } from "@/lib/utils";
+import { ClassDetail } from "./ClassDetail";
 
 function blankClass(): ClassRoom {
   return { id: "", name: "", subject: "", teacherId: "", days: [], startTime: "16:00", endTime: "17:30", fee: 200000, memo: "" };
@@ -15,6 +16,7 @@ export function ClassesView() {
   const [view, setView] = useState<"list" | "timetable">("list");
   const [editing, setEditing] = useState<ClassRoom | null>(null);
   const [managing, setManaging] = useState<ClassRoom | null>(null);
+  const [opened, setOpened] = useState<string | null>(null);
 
   const teacherName = (id: string) => data.teachers.find((t) => t.id === id)?.name;
 
@@ -33,11 +35,13 @@ export function ClassesView() {
     if (confirm(`'${c.name}' 반을 삭제할까요?\n수강생의 반 배정과 이 반의 출결 기록이 함께 삭제됩니다.`)) removeClass(c.id);
   }
 
+  if (opened) return <ClassDetail classId={opened} onBack={() => setOpened(null)} />;
+
   return (
     <>
       <PageHeader
         title="반(수업) 관리"
-        description="반을 개설하고 요일·시간·수강료·담당 강사와 수강생을 관리합니다."
+        description="반을 개설하고 수강생을 배정합니다. 반을 누르면 수강생별 수업일지를 쓸 수 있습니다."
         actions={<Button onClick={() => setEditing(blankClass())}>+ 반 개설</Button>}
       />
 
@@ -62,7 +66,9 @@ export function ClassesView() {
             <Card key={c.id} className="flex flex-col p-5">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h3 className="font-semibold text-slate-900">{c.name}</h3>
+                  <button type="button" onClick={() => setOpened(c.id)} className="text-left font-semibold text-slate-900 hover:text-indigo-600 hover:underline">
+                    {c.name}
+                  </button>
                   <p className="mt-0.5 text-sm text-slate-500">
                     {teacherName(c.teacherId) ? `${teacherName(c.teacherId)} 강사` : <span className="text-amber-600">강사 미지정</span>}
                   </p>
@@ -79,8 +85,9 @@ export function ClassesView() {
                 <p className="mt-3 line-clamp-2 text-xs text-slate-500">{members.map((s) => s.name).join(", ")}</p>
               )}
               {c.memo && <p className="mt-2 text-xs text-slate-400">📝 {c.memo}</p>}
-              <div className="mt-auto flex gap-2 pt-4">
-                <Button size="sm" onClick={() => setManaging(c)}>수강생 관리</Button>
+              <div className="mt-auto flex flex-wrap gap-2 pt-4">
+                <Button size="sm" onClick={() => setOpened(c.id)}>✍️ 수업일지</Button>
+                <Button size="sm" variant="secondary" onClick={() => setManaging(c)}>수강생 관리</Button>
                 <Button size="sm" variant="secondary" onClick={() => setEditing(c)}>수정</Button>
                 <Button size="sm" variant="ghost" className="ml-auto text-rose-600" onClick={() => handleDelete(c)}>삭제</Button>
               </div>

@@ -71,3 +71,20 @@ export function sortDays(days: string[]): string[] {
   const order = ["월", "화", "수", "목", "금", "토", "일"];
   return [...days].sort((a, b) => order.indexOf(a) - order.indexOf(b));
 }
+
+/** 두 날짜 사이 일수 (to - from). "2026-12-25" - "2026-12-20" = 5 */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((parseDate(to).getTime() - parseDate(from).getTime()) / 86400000);
+}
+
+/** 해당 월의 수납일 날짜. 31일인데 그 달이 30일까지면 말일로 맞춤 */
+export function dueDateOf(payDay: number, month: string): string {
+  const [y, m] = month.split("-").map(Number);
+  const last = new Date(y, m, 0).getDate();
+  return `${month}-${pad(Math.min(payDay, last))}`;
+}
+
+/** D-day 표시: 5 → "D-5", 0 → "D-day", -3 → "D+3" */
+export function ddayLabel(days: number): string {
+  return days === 0 ? "D-day" : days > 0 ? `D-${days}` : `D+${-days}`;
+}

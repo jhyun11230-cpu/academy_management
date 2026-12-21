@@ -9,8 +9,10 @@
 // 저장에 실패하면 화면 위에 오류를 띄우고, DB의 실제 내용으로 다시 불러옵니다.
 
 import { createContext, use, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type {
-  AppData, AttendanceRecord, AttendanceStatus, ClassRoom, Payment, Student, Teacher,
+import {
+  DEFAULT_SETTINGS,
+  type AppData, type AttendanceRecord, type AttendanceStatus, type ClassRoom, type Consultation, type LessonLog,
+  type Payment, type Settings, type Student, type Teacher,
 } from "./types";
 import { createSampleData } from "./sample-data";
 import { newId, today } from "./utils";
@@ -22,14 +24,21 @@ const STORAGE_KEY = "academy_management:data:v1";
 /** 지금 저장 방식: "supabase" = DB, "local" = 이 브라우저 */
 export const STORAGE_MODE: "supabase" | "local" = supabase ? "supabase" : "local";
 
-const emptyData = (): AppData => ({
+const emptyData = (settings: Settings = DEFAULT_SETTINGS): AppData => ({
   teachers: [], classes: [], students: [], attendance: [], payments: [], notices: [],
+  consultations: [], lessonLogs: [], settings,
 });
 
 function loadLocal(): AppData {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return { ...emptyData(), ...(JSON.parse(raw) as Partial<AppData>) };
+    if (raw) {
+      const saved = JSON.parse(raw) as Partial<AppData>;
+      const d = { ...emptyData(), ...saved, settings: { ...DEFAULT_SETTINGS, ...(saved.settings ?? {}) } };
+      // 예전에 저장된 원생에는 수납일 칸이 없으므로 채워 줌
+      d.students = d.students.map((st) => ({ ...st, payDay: st.payDay ?? null }));
+      return d;
+    }
   } catch {
     // 저장된 데이터가 깨졌으면 샘플로 시작
   }
@@ -59,6 +68,11 @@ export interface StoreValue {
   createMonthlyBills(month: string): number;
   addNotice(content: string): void;
   removeNotice(id: string): void;
+  saveConsultation(c: Consultation): void;
+  removeConsultation(id: string): void;
+  saveLessonLog(l: LessonLog): void;
+  removeLessonLog(id: string): void;
+  saveSettings(s: Settings): void;
   resetToSample(): void;
   clearAll(): void;
 }
@@ -129,6 +143,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // DB 저장 작업을 한 줄로 세워 순서대로 처리 (원생 저장 → 그 원생 출결 저장 순서가 꼬이지 않도록)
   const queue = useRef<Promise<void>>(Promise.resolve());
 
+  // 최신 데이터를 함수 안에서 읽기 위한 보관함
+  const dataRef = useRef(data);
+  useEffect(() => {
+    dataRef.current = data;
+  }, [data]);
+
   // 데이터가 처음 준비되면 기다리던 화면들을 깨움
   useEffect(() => {
     if (data) ready.resolve();
@@ -139,13 +159,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (STORAGE_MODE === "local" && data) localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   }, [data]);
 
-  // DB 방식: 처음 한 번 전체 불러오기
-  const reload = useMemo(
+  // DB 방식: 전체 불러오기 (처음 한 번 + 저장 실패 시 다시)
+  const fetchAll = useMemo(
     () => () => {
       if (!supabase) return;
-      const client = supabase;
-      setLoading(true);
-      db.loadAll(client)
+      db.loadAll(supabase)
         .then((d) => setData(d))
         .catch((e: unknown) => {
           setError(`DB에서 데이터를 불러오지 못했습니다. ${e instanceof Error ? e.message : String(e)}`);
@@ -155,7 +173,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     [],
   );
-  useEffect(() => reload(), [reload]);
+  useEffect(() => fetchAll(), [fetchAll]); // 처음 로딩 상태(loading=true)는 useState에서 이미 켜 둠
+  const reload = useMemo(
+    () => () => {
+      setLoading(true);
+      fetchAll();
+    },
+    [fetchAll],
+  );
 
   /** DB에 저장할 일을 줄 세우기 (브라우저 저장 방식이면 아무것도 안 함) */
   const persist = useMemo(
@@ -176,7 +201,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const reset = useMemo(
     () => () => {
-      const sample = createSampleData();
+      // 관리자 설정은 그대로 두고 나머지만 샘플로
+      const sample = { ...createSampleData(), settings: dataRef.current?.settings ?? DEFAULT_SETTINGS };
       setData(sample);
       persist(async (c) => {
         await db.deleteEverything(c);
@@ -222,6 +248,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             s.classIds.includes(id) ? { ...s, classIds: s.classIds.filter((x) => x !== id) } : s,
           ),
           attendance: d.attendance.filter((a) => a.classId !== id),
+          lessonLogs: d.lessonLogs.filter((l) => l.classId !== id),
         }));
         persist((c) => db.removeRow(c, "classes", id)); // 수강 등록·출결은 DB가 함께 지움
       },
@@ -262,8 +289,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           students: d.students.filter((s) => s.id !== id),
           attendance: d.attendance.filter((a) => a.studentId !== id),
           payments: d.payments.filter((p) => p.studentId !== id),
+          lessonLogs: d.lessonLogs.filter((l) => l.studentId !== id),
+          consultations: d.consultations.map((c) => (c.studentId === id ? { ...c, studentId: "" } : c)),
         }));
-        persist((c) => db.removeRow(c, "students", id)); // 출결·수납·수강 등록은 DB가 함께 지움
+        persist((c) => db.removeRow(c, "students", id)); // 출결·수납·수강 등록·수업일지는 DB가 함께 지움
       },
 
       setAttendance: (date, classId, studentId, status) => {
@@ -321,9 +350,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         persist((c) => db.removeRow(c, "notices", id));
       },
 
+      saveConsultation: (cs) => {
+        update((d) => ({ ...d, consultations: upsert(d.consultations, cs) }));
+        persist((c) => db.upsertConsultation(c, cs));
+      },
+      removeConsultation: (id) => {
+        update((d) => ({ ...d, consultations: d.consultations.filter((x) => x.id !== id) }));
+        persist((c) => db.removeRow(c, "consultations", id));
+      },
+      saveLessonLog: (l) => {
+        update((d) => ({ ...d, lessonLogs: upsert(d.lessonLogs, l) }));
+        persist((c) => db.upsertLessonLog(c, l));
+      },
+      removeLessonLog: (id) => {
+        update((d) => ({ ...d, lessonLogs: d.lessonLogs.filter((x) => x.id !== id) }));
+        persist((c) => db.removeRow(c, "lesson_logs", id));
+      },
+      saveSettings: (st) => {
+        update((d) => ({ ...d, settings: st }));
+        persist((c) => db.saveSettings(c, st));
+      },
+
       resetToSample: reset,
       clearAll: () => {
-        setData(emptyData());
+        setData((d) => emptyData(d?.settings));
         persist((c) => db.deleteEverything(c));
       },
     };

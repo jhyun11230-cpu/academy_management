@@ -54,6 +54,8 @@ export interface Student {
   classIds: string[]; // 수강 중인 반
   status: StudentStatus;
   enrolledAt: string; // 등록일 YYYY-MM-DD
+  /** 매월 수강료 납부일 (1~31). null = 미지정 */
+  payDay: number | null;
   memo: string;
 }
 
@@ -85,6 +87,66 @@ export interface Notice {
   content: string;
 }
 
+export const CONSULT_RESULTS = ["상담중", "입회", "미입회"] as const;
+export type ConsultResult = (typeof CONSULT_RESULTS)[number];
+
+/** 상담 기록 (입회 전 예비 원생) */
+export interface Consultation {
+  id: string;
+  date: string; // 상담일 YYYY-MM-DD
+  name: string; // 학생 이름
+  grade: string;
+  school: string;
+  parentName: string;
+  phone: string; // 연락처(보호자)
+  channel: string; // 상담 경로: 전화·방문·소개 등
+  subject: string; // 관심 과목
+  content: string; // 상담 내용
+  result: ConsultResult;
+  resultMemo: string; // 결과 메모 (미입회 사유 등)
+  followUpDate: string; // 다음 연락 예정일 (없으면 "")
+  studentId: string; // 입회 후 등록된 원생 (없으면 "")
+}
+
+/** 수업일지 (반 + 원생 + 날짜) */
+export interface LessonLog {
+  id: string;
+  classId: string;
+  studentId: string;
+  date: string; // YYYY-MM-DD
+  content: string; // 수업 내용
+  homework: string; // 과제
+  memo: string; // 특이사항·태도
+}
+
+/** 관리자 설정 (운영하면서 바뀔 수 있는 값) */
+export interface Settings {
+  academyName: string;
+  academyPhone: string;
+  /** 수납일 며칠 전부터 알림 대상으로 볼지 (D-n) */
+  notifyDaysBefore: number;
+  /** 결제선생 연동 */
+  payssamEnabled: boolean;
+  payssamMember: string; // 파트너 사용자 코드
+  payssamMerchant: string; // 파트너 매장 코드
+  billMessage: string; // 청구서 안내 문구
+  billExpireDays: number; // 청구서 유효기간(일)
+  /** 상담 경로 선택지 */
+  consultChannels: string[];
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  academyName: "",
+  academyPhone: "",
+  notifyDaysBefore: 5,
+  payssamEnabled: false,
+  payssamMember: "",
+  payssamMerchant: "",
+  billMessage: "안녕하세요, {학원명}입니다. {학생} 학생의 {월} 수강료 청구서를 보내드립니다.",
+  billExpireDays: 7,
+  consultChannels: ["전화", "방문", "지인 소개", "온라인(블로그·SNS)", "기타"],
+};
+
 export interface AppData {
   teachers: Teacher[];
   classes: ClassRoom[];
@@ -92,4 +154,7 @@ export interface AppData {
   attendance: AttendanceRecord[];
   payments: Payment[];
   notices: Notice[];
+  consultations: Consultation[];
+  lessonLogs: LessonLog[];
+  settings: Settings;
 }

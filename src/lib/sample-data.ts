@@ -1,6 +1,6 @@
 // 화면 확인용 샘플 데이터 (실제 학생 정보 아님)
 // Supabase 연결 전까지 이 데이터로 화면을 확인합니다.
-import type { AppData, AttendanceRecord, AttendanceStatus, ClassRoom, Payment, Student, Teacher } from "./types";
+import { DEFAULT_SETTINGS, type AppData, type AttendanceRecord, type AttendanceStatus, type ClassRoom, type Consultation, type LessonLog, type Payment, type Student, type Teacher } from "./types";
 import { addDays, addMonths, thisMonth, today, weekdayOf } from "./utils";
 
 export function createSampleData(): AppData {
@@ -54,6 +54,8 @@ export function createSampleData(): AppData {
     classIds,
     status,
     enrolledAt: addDays(t, -daysAgo),
+    // 수납일: 오늘 기준 며칠 앞뒤로 흩어 놓아 D-day 화면을 확인할 수 있게 함
+    payDay: Number(addDays(t, ((i * 3) % 28) - 4).slice(8)),
     memo: "",
   }));
 
@@ -94,6 +96,37 @@ export function createSampleData(): AppData {
     });
   });
 
+  // 상담 기록: 입회 전환 1건(정도윤), 진행 중·미입회 섞어서
+  const consultations: Consultation[] = [
+    {
+      id: "cs1", date: addDays(t, -5), name: "정도윤", grade: "초6", school: "푸른초", parentName: "정○○", phone: "010-5202-7406",
+      channel: "지인 소개", subject: "수학", content: "중학 수학 선행 희망. 연산 실수가 잦음. 주 3회 가능.",
+      result: "입회", resultMemo: "초등 수학 기초반 배정", followUpDate: "", studentId: "s3",
+    },
+    {
+      id: "cs2", date: addDays(t, -2), name: "김도현", grade: "중2", school: "한빛중", parentName: "김○○", phone: "010-6100-2233",
+      channel: "전화", subject: "영어", content: "내신 대비 문법 보강 원함. 현재 다른 학원 다니는 중, 비교 후 결정 예정.",
+      result: "상담중", resultMemo: "", followUpDate: addDays(t, 2), studentId: "",
+    },
+    {
+      id: "cs3", date: addDays(t, -1), name: "이수빈", grade: "고1", school: "미래고", parentName: "이○○", phone: "010-6100-4455",
+      channel: "온라인(블로그·SNS)", subject: "국어", content: "모의고사 독해 시간 부족. 토요일 수업 희망. 레벨테스트 예약.",
+      result: "상담중", resultMemo: "", followUpDate: addDays(t, 1), studentId: "",
+    },
+    {
+      id: "cs4", date: addDays(t, -12), name: "박서윤", grade: "중1", school: "새솔중", parentName: "박○○", phone: "010-6100-7788",
+      channel: "방문", subject: "수학·과학", content: "두 과목 함께 수강 문의. 시간표가 맞지 않음.",
+      result: "미입회", resultMemo: "희망 시간대(평일 오후 4시) 반 없음", followUpDate: "", studentId: "",
+    },
+  ];
+
+  // 수업일지: 중등 수학 심화반 원생 일부
+  const lessonLogs: LessonLog[] = [
+    { id: "l1", classId: "c2", studentId: "s5", date: addDays(t, -6), content: "일차방정식 활용 문제 풀이", homework: "교재 42~45쪽", memo: "집중도 좋음" },
+    { id: "l2", classId: "c2", studentId: "s5", date: addDays(t, -1), content: "연립방정식 개념", homework: "교재 46~48쪽", memo: "" },
+    { id: "l3", classId: "c2", studentId: "s6", date: addDays(t, -1), content: "연립방정식 개념", homework: "교재 46~48쪽", memo: "지난 과제 미제출 → 보호자 연락 필요" },
+  ];
+
   return {
     teachers,
     classes,
@@ -104,5 +137,8 @@ export function createSampleData(): AppData {
       { id: "n1", date: addDays(t, -2), content: "다음 주 금요일 중등부 단원평가 실시" },
       { id: "n2", date: addDays(t, -5), content: "겨울방학 특강 시간표 안내문 발송 예정" },
     ],
+    consultations,
+    lessonLogs,
+    settings: { ...DEFAULT_SETTINGS, academyName: "샘플 학원" },
   };
 }
